@@ -99,4 +99,9 @@ export class UpdateViewInput {
   @IsBoolean()
   @Field({ nullable: true })
   shouldHideEmptyGroups?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  @Field(() => Boolean, { nullable: true })
+  isLocked?: boolean;
 }

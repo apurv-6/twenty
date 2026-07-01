@@ -184,6 +184,9 @@ export class ViewEntity
   @Column({ nullable: false, default: false, type: 'boolean' })
   shouldHideEmptyGroups: boolean;
 
+  @Column({ nullable: false, default: false, type: 'boolean' })
+  isLocked: boolean;
+
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt: Date;
 
