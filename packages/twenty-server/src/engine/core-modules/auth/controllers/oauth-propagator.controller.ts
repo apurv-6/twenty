@@ -76,11 +76,35 @@ export class OAuthPropagatorController {
       return true;
     }
 
+    const frontUrl = this.domainServerConfigService.getFrontUrl();
+
+    if (url.hostname === frontUrl.hostname) {
+      return true;
+    }
+
+    if (!this.twentyConfigService.get('IS_MULTIWORKSPACE_ENABLED')) {
+      return false;
+    }
+
+    // The workspace lookup alone is not proof of a legitimate hostname: it can
+    // fall back to a default workspace. Explicitly match the hostname against
+    // that workspace's known domains before trusting the redirect target.
     const workspace =
       await this.workspaceDomainsService.getWorkspaceByOriginOrDefaultWorkspace(
         url.href,
       );
 
-    return isDefined(workspace);
+    if (!isDefined(workspace)) {
+      return false;
+    }
+
+    const isSubdomainMatch =
+      url.hostname === `${workspace.subdomain}.${frontUrl.hostname}`;
+
+    const isCustomDomainMatch =
+      isDefined(workspace.customDomain) &&
+      url.hostname === workspace.customDomain;
+
+    return isSubdomainMatch || isCustomDomainMatch;
   }
 }
