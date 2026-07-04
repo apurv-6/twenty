@@ -69,6 +69,10 @@ export class OAuthPropagatorController {
     return res.redirect(302, redirectUrl.toString());
   }
 
+  /**
+   * Guards against open-redirect by validating that the redirect URL's
+   * hostname belongs to a known workspace domain.
+   */
   private async isValidDomain(url: URL): Promise<boolean> {
     if (
       this.twentyConfigService.get('NODE_ENV') === NodeEnvironment.DEVELOPMENT
