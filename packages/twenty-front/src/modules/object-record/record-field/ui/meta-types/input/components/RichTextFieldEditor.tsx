@@ -109,7 +109,7 @@ export const RichTextFieldEditor = ({
 
   const handleUploadAttachment = async (file: File) => {
     if (!hasAttachmentTargetField) {
-      return '';
+      throw new Error('Attachments are not available for this object');
     }
 
     const { attachmentAbsoluteURL } = await uploadAttachmentFile(file, {
