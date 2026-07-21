@@ -366,11 +366,6 @@ const createCaretPreservingElement = (
     onBlur: forwardedOnBlur,
     ...rest
   } = reactProps;
-  const initialValue = isNonEmptyString(defaultValue)
-    ? defaultValue
-    : isNonEmptyString(value)
-      ? value
-      : undefined;
 
   const handleFocus = (event: React.FocusEvent<CaretPreservingElement>) => {
     setEditableFocused?.(true);
@@ -389,14 +384,15 @@ const createCaretPreservingElement = (
   return React.createElement(htmlTag, {
     ...rest,
     ...forcedProps,
-    defaultValue: initialValue,
+    value,
+    defaultValue,
     onFocus: handleFocus,
     onBlur: handleBlur,
     ref: (node: CaretPreservingElement | null) => {
       if (!isDefined(node)) {
         return;
       }
-      if (isNonEmptyString(value)) {
+      if (isString(value)) {
         syncValuePreservingCaret(node, value);
       }
     },
