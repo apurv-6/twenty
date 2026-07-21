@@ -84,6 +84,15 @@ export const RichTextFieldEditor = ({
     nameSingular: objectNameSingular,
   });
 
+  const { objectMetadataItem: attachmentObjectMetadataItem } =
+    useObjectMetadataItem({
+      objectNameSingular: CoreObjectNameSingular.Attachment,
+    });
+
+  const hasAttachmentTargetField = attachmentObjectMetadataItem.fields.some(
+    (field) => field.name === attachmentTargetFieldIdName,
+  );
+
   const { records: attachments } = useFindManyRecords<Attachment>({
     objectNameSingular: CoreObjectNameSingular.Attachment,
     filter: {
@@ -91,6 +100,7 @@ export const RichTextFieldEditor = ({
         eq: recordId,
       },
     },
+    skip: !hasAttachmentTargetField,
   });
 
   const { syncAttachments } = useAttachmentSync(attachments);
@@ -98,16 +108,24 @@ export const RichTextFieldEditor = ({
   const { uploadAttachmentFile } = useUploadAttachmentFile();
 
   const handleUploadAttachment = async (file: File) => {
-    return await uploadAttachmentFile(file, {
+    if (!hasAttachmentTargetField) {
+      throw new Error('Attachments are not available for this object');
+    }
+
+    const { attachmentAbsoluteURL } = await uploadAttachmentFile(file, {
       id: recordId,
       targetObjectNameSingular: objectNameSingular,
     });
+
+    return attachmentAbsoluteURL;
   };
 
   const handleEditorBuiltInUploadFile = async (file: File) => {
-    const { attachmentAbsoluteURL } = await handleUploadAttachment(file);
+    if (!hasAttachmentTargetField) {
+      return '';
+    }
 
-    return attachmentAbsoluteURL;
+    return await handleUploadAttachment(file);
   };
 
   const persistBodyDebounced = useDebouncedCallback((blocknote: string) => {
@@ -165,7 +183,9 @@ export const RichTextFieldEditor = ({
         | { blocknote?: string | null }
         | undefined;
 
-      await syncAttachments(newStringifiedBody, oldFieldValue?.blocknote);
+      if (hasAttachmentTargetField) {
+        await syncAttachments(newStringifiedBody, oldFieldValue?.blocknote);
+      }
     },
     [
       store,
@@ -176,6 +196,7 @@ export const RichTextFieldEditor = ({
       objectMetadataItem,
       persistBodyDebounced,
       syncAttachments,
+      hasAttachmentTargetField,
     ],
   );
 
@@ -209,7 +230,9 @@ export const RichTextFieldEditor = ({
     initialContent: initialBody,
     domAttributes: { editor: { class: 'editor' } },
     schema: BLOCK_SCHEMA,
-    uploadFile: handleEditorBuiltInUploadFile,
+    uploadFile: hasAttachmentTargetField
+      ? handleEditorBuiltInUploadFile
+      : undefined,
     placeholders: {
       default: t`Type '/' for commands, '@' for mentions`,
     },
